@@ -5,7 +5,7 @@ Spring PetClinic(WAR)을 AWS 위에 **WEB(Apache) – WAS(Tomcat) – DB(RDS MyS
 
 - 기간: 2026.09.14 ~ 2026.10.01
 - 인원: 4명 (AWS 2팀)
-- 내 담당: DB · 가용성 · 모니터링
+- 내 담당: DB · 모니터링
 
 > 애플리케이션 코드는 강의용 원본 [SteveKimbespin/petclinic_btc](https://github.com/SteveKimbespin/petclinic_btc)(Spring Framework PetClinic)를 포크한 것입니다. 원본 실행 방법은 맨 아래에 남겨 두었습니다.
 
@@ -52,9 +52,9 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 | 유현하 | Leader | Network · DNS · CDN (VPC, Route 53, CloudFront, WAF, SSM 접속) |
 | 설동화 | Actioner | WEB Tier (Apache, Internal ALB, WEB ASG) |
 | 이지형 | Analyst | WAS Tier (Tomcat, WAS ASG, 로그 백업) |
-| **오민희** | Writer | **DB Tier · Monitoring** (RDS, Auto Scaling 연동, CloudWatch, 알람) |
+| **오민희** | Writer | **DB Tier · Monitoring** (RDS, 새 서버에 DB 접속 설정 반영, CloudWatch, 알람) |
 
-## 4. 내 담당: DB · 가용성 · 모니터링
+## 4. 내 담당: DB · 모니터링
 
 ### RDS MySQL
 - **MySQL 8.0, db.t3.small, gp3 20GiB**
@@ -75,7 +75,7 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 | L3 | 조기 경보 | CPU 크레딧 |
 
 - 대응 방식도 두 가지로 구분
-  - **자동 대응**: ASG 스케일링, EC2 Recover
+  - **자동 대응**: 알람을 ASG 스케일링 정책에 연결 (예: `ALBRequestCountPerTarget`), EC2 Recover
   - **수동 대응**: Slack 알림을 받은 담당자가 원인 확인
 - 계층별 로그 설계
 
