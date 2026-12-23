@@ -5,25 +5,19 @@ Spring PetClinic(WAR)을 AWS 위에 **WEB(Apache) – WAS(Tomcat) – DB(RDS MyS
 
 - 기간: 2026.09.14 ~ 2026.10.01
 - 인원: 4명 (AWS 2팀)
-- 내 담당: DB · 가용성 · 모니터링
+- 내 담당: DB · 모니터링
 
 > 애플리케이션 코드는 강의용 원본 [SteveKimbespin/petclinic_btc](https://github.com/SteveKimbespin/petclinic_btc)(Spring Framework PetClinic)를 포크한 것입니다. 원본 실행 방법은 맨 아래에 남겨 두었습니다.
 
 ---
 
-## 1. 시나리오와 서비스 목표
+## 1. 시나리오
 
 PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하고 진료를 예약하는 **VetCore** 서비스를 가정했습니다. 앱을 새로 만들기보다 AWS 인프라 경로와 운영 구조를 검증하는 데 초점을 뒀습니다.
 
 **시나리오**: 병원장이 희귀 질환 치료법과 치료제를 방송·기사로 소개합니다. 그 뒤 보호자들이 진료 가능 여부를 조회하고, 예약이 열리는 시간에 조회와 예약 신청이 한꺼번에 몰립니다.
 
 > 평상시 조회 → 방송·기사 소개 → 진료 조회 증가 → 예약 오픈(요청 집중) → 인원 마감 → 트래픽 정상화
-
-| 목표 | 기준 |
-|------|------|
-| SLA (내부 검증 목표) | 정상 요청 성공률 99.5% 이상, 조회 p95 2초 이하, 진료 방문 등록 p95 3초 이하 |
-| RTO | 1시간 이내 복구 (EC2 장애는 ASG가 새 인스턴스로, RDS 장애는 Multi-AZ 자동 Failover로) |
-| RPO | 15분 (RDS 자동 백업, PITR 7일 보존, 변경 전 수동 스냅샷) |
 
 ## 2. 아키텍처
 
@@ -58,9 +52,9 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 | 유현하 | Leader | Network · DNS · CDN (VPC, Route 53, CloudFront, WAF, SSM 접속) |
 | 설동화 | Actioner | WEB Tier (Apache, Internal ALB, WEB ASG) |
 | 이지형 | Analyst | WAS Tier (Tomcat, WAS ASG, 로그 백업) |
-| **오민희** | Writer | **DB Tier · Monitoring** (RDS, Auto Scaling 연동, CloudWatch, 알람) |
+| **오민희** | Writer | **DB Tier · Monitoring** (RDS, 새 서버에 DB 접속 설정 반영, CloudWatch, 알람) |
 
-## 4. 내 담당: DB · 가용성 · 모니터링
+## 4. 내 담당: DB · 모니터링
 
 ### RDS MySQL
 - **MySQL 8.0, db.t3.small, gp3 20GiB**
@@ -81,7 +75,7 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 | L3 | 조기 경보 | CPU 크레딧 |
 
 - 대응 방식도 두 가지로 구분
-  - **자동 대응**: ASG 스케일링, EC2 Recover
+  - **자동 대응**: 알람을 ASG 스케일링 정책에 연결 (예: `ALBRequestCountPerTarget`), EC2 Recover
   - **수동 대응**: Slack 알림을 받은 담당자가 원인 확인
 - 계층별 로그 설계
 
