@@ -52,7 +52,7 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 | 유현하 | Leader | Network · DNS · CDN (VPC, Route 53, CloudFront, WAF, SSM 접속) |
 | 설동화 | Actioner | WEB Tier (Apache, Internal ALB, WEB ASG) |
 | 이지형 | Analyst | WAS Tier (Tomcat, WAS ASG, 로그 백업) |
-| **오민희** | Writer | **DB Tier · Monitoring** (RDS, 새 서버에 DB 접속 설정 반영, CloudWatch, 알람) |
+| **오민희** | Writer | **DB Tier · Monitoring** (RDS, Parameter Store, CloudWatch, 알람) |
 
 ## 4. 내 담당: DB · 모니터링
 
@@ -60,9 +60,8 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 - **MySQL 8.0, db.t3.small, gp3 20GiB**
 - **Multi-AZ + 암호화**, DB 서브넷 2개(AZ-a, AZ-c, Private). Primary가 멈추면 Standby가 자동으로 승격되고, 엔드포인트는 그대로입니다.
 - 앱 계정(`petclinic_app`)에는 SELECT · INSERT · UPDATE · DELETE만 줬습니다. 마스터 계정은 운영 전용입니다.
-- 접속 정보는 **Parameter Store SecureString**에 두고, WAS 기동 시 `-Djdbc.*` 시스템 프로퍼티로 주입
-- ASG가 새로 띄우는 인스턴스도 RDS를 쓰도록 앱 설정을 **골든 AMI / 시작 템플릿 user-data**에 반영
-- **커넥션 용량 점검**: 점검 당시 `db.t3.micro`의 `max_connections` 기본값은 61인데 앱 풀은 인스턴스당 `maxActive=30`. WAS가 3대 이상으로 스케일아웃하면 연결이 부족해지므로, 풀 축소 또는 인스턴스 클래스 상향을 결정 사항으로 남김. 최종 구성은 `db.t3.small`이며, 대시보드의 연결 수 경고선은 120(`max_connections` 150 × 0.8)으로 뒀습니다.
+- 접속 정보는 **Parameter Store SecureString**에 두고, WAS가 시작할 때 `-Djdbc.*` 시스템 프로퍼티로 불러오도록 담당 팀원에게 요청
+- ASG가 새로 띄우는 서버도 같은 DB를 쓰도록, 담당 팀원에게 **골든 AMI와 시작 템플릿**에 접속 설정을 반영해 달라고 요청
 
 ### CloudWatch · 로깅
 - 테스트 단계별 **CloudWatch 대시보드**, SNS 알람, 비용 대시보드 구성
@@ -109,12 +108,12 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 
 ## 6. 트러블슈팅
 
-### NAT Gateway 교체 후 외부 연결 끊김
+### NAT Gateway 교체 후 외부 연결 끊김 (직접 해결)
 
-- **상황**: 비용을 줄이려고 NAT Gateway를 지우고 새로 만든 직후, WAS에서 mysql-client 설치가 실패했습니다. DB 연결 확인이 멈췄습니다.
-- **원인 찾기**: WAS에서 RDS 3306 포트는 연결됐습니다. 그래서 내부 통신과 보안그룹은 정상이라고 봤습니다. 외부 주소로 보낸 요청은 시간 초과가 났습니다. 문제를 인터넷으로 나가는 경로로 좁혔습니다.
-- **원인**: Private 라우팅 테이블의 기본 경로(0.0.0.0/0)가 이미 지운 예전 NAT Gateway를 가리키고 있었습니다.
-- **해결**: 기본 경로를 새 NAT Gateway로 바꾼 뒤, 외부 연결과 mysql-client 설치가 되는 것을 확인했습니다.
+- **상황**: 비용을 줄이려고 NAT Gateway를 지우고 새로 만든 직후, WAS에서 mysql-client 설치가 실패했습니다. 제가 맡은 DB 연결 확인이 멈췄습니다. 네트워크는 다른 팀원 담당이었지만 제가 원인을 찾았습니다.
+- **원인 찾기**: 먼저 되는 것과 안 되는 것을 나눴습니다. WAS에서 RDS 3306 포트는 연결됐습니다. 그래서 내부 통신과 보안그룹은 정상이라고 봤습니다. 외부 주소로 보낸 요청은 시간 초과가 났습니다. 문제를 인터넷으로 나가는 경로로 좁혔습니다.
+- **원인**: 라우팅 테이블을 확인해 보니, Private 라우팅 테이블의 기본 경로(0.0.0.0/0)가 이미 지운 예전 NAT Gateway를 가리키고 있었습니다.
+- **해결**: 제가 기본 경로를 새 NAT Gateway로 바꿨습니다. 그 뒤 외부 연결과 mysql-client 설치가 되는 것을 확인했습니다.
 - **재발 방지**: NAT 교체 순서를 3단계로 정리했습니다. 새 NAT 만들기 → 모든 Private 라우팅 테이블 바꾸기 → 외부 연결 확인.
 
 ### 그 밖의 이슈 (팀)
