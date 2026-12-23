@@ -52,7 +52,7 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 | 유현하 | Leader | Network · DNS · CDN (VPC, Route 53, CloudFront, WAF, SSM 접속) |
 | 설동화 | Actioner | WEB Tier (Apache, Internal ALB, WEB ASG) |
 | 이지형 | Analyst | WAS Tier (Tomcat, WAS ASG, 로그 백업) |
-| **오민희** | Writer | **DB Tier · Monitoring** (RDS, 새 서버에 DB 접속 설정 반영, CloudWatch, 알람) |
+| **오민희** | Writer | **DB Tier · Monitoring** (RDS, Parameter Store, CloudWatch, 알람) |
 
 ## 4. 내 담당: DB · 모니터링
 
