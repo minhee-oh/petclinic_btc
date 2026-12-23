@@ -61,7 +61,7 @@ PetClinic 오픈소스로 보호자·반려동물·수의사 정보를 조회하
 - **Multi-AZ + 암호화**, DB 서브넷 2개(AZ-a, AZ-c, Private). Primary가 멈추면 Standby가 자동으로 승격되고, 엔드포인트는 그대로입니다.
 - 앱 계정(`petclinic_app`)에는 SELECT · INSERT · UPDATE · DELETE만 줬습니다. 마스터 계정은 운영 전용입니다.
 - 접속 정보는 **Parameter Store SecureString**에 두고, WAS 기동 시 `-Djdbc.*` 시스템 프로퍼티로 주입
-- ASG가 새로 띄우는 인스턴스도 RDS를 쓰도록 앱 설정을 **골든 AMI / 시작 템플릿 user-data**에 반영
+- ASG가 새로 띄우는 서버도 같은 DB를 쓰도록, 담당 팀원에게 **골든 AMI와 시작 템플릿**에 접속 설정을 반영해 달라고 요청
 - **커넥션 용량 점검**: 점검 당시 `db.t3.micro`의 `max_connections` 기본값은 61인데 앱 풀은 인스턴스당 `maxActive=30`. WAS가 3대 이상으로 스케일아웃하면 연결이 부족해지므로, 풀 축소 또는 인스턴스 클래스 상향을 결정 사항으로 남김. 최종 구성은 `db.t3.small`이며, 대시보드의 연결 수 경고선은 120(`max_connections` 150 × 0.8)으로 뒀습니다.
 
 ### CloudWatch · 로깅
